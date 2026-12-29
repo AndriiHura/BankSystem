@@ -1,0 +1,105 @@
+import uuid
+from typing import Any
+
+from account_base import BankAccount
+from account_exceptions import InvalidOperationError, InsufficientFundsError
+from bank_enums import AccountCurrency, AccountStatus, InvestmentType
+from data_models import UserData
+
+
+class SavingsAccount(BankAccount):
+    @staticmethod
+    def _validate_field(amount: int | float, field: str) -> None:
+        if not isinstance(amount, (float, int)):
+            raise InvalidOperationError(f"{field} must be a number(float or int)")
+        if amount <= 0:
+            raise InvalidOperationError(f"{field} has to be greater than 0")
+
+    def __init__(
+        self,
+        user_data: UserData,
+        protected_balance: float | int,
+        account_currency: AccountCurrency,
+        min_balance: float | int,
+        monthly_interest: float | int,
+        account_status: AccountStatus = AccountStatus.ACTIVE,
+        account_uuid: str | uuid.UUID | None = None,
+    ) -> None:
+        super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
+        self._validate_field(min_balance, "min_balance")
+        self._validate_field(monthly_interest, "monthly_interest")
+        self.min_balance = min_balance
+
+        # Considering we pass monthly interest as 1 to inf %
+        self.monthly_interest = monthly_interest / 100
+
+    def apply_monthly_interest(self):
+        self._validate_account_status(operation="apply_monthly_interest")
+        self._protected_balance += self._protected_balance*self.monthly_interest
+
+    def withdraw(self, amount: float | int) -> None:
+        self._validate_account_status(operation="withdraw")
+        self._validate_amount(amount, operation="withdraw")
+
+        if self._protected_balance - amount < self.min_balance:
+            raise InsufficientFundsError("Cannot withdraw because of minimal balance restriction")
+
+        self._protected_balance -= amount
+
+    def get_account_info(self) -> dict[str, Any]:
+        info = super().get_account_info()
+        info["min_balance"] = self.min_balance
+        info["monthly_interest"] = self.monthly_interest
+        return info
+
+    def ___str__(self) -> str:
+        info = super().__str__()
+        info += f", min_balance: {self.min_balance}, monthly_interest: {self.monthly_interest}"
+        return info
+
+
+class PremiumAccount(BankAccount):
+    def __init__(
+        self,
+        user_data: UserData,
+        protected_balance: float | int,
+        account_currency: AccountCurrency,
+        account_status: AccountStatus = AccountStatus.ACTIVE,
+        account_uuid: str | uuid.UUID | None = None,
+    ) -> None:
+        super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
+        self.increased_limits = True
+        self.overdraft_available = True
+        self.fixed_commisions = True
+
+    def withdraw(self, amount: float | int) -> None:
+        self._validate_account_status(operation="withdraw")
+        self._validate_amount(amount, operation="withdraw")
+
+        self._protected_balance -= amount
+
+    def get_account_info(self) -> dict[str, Any]:
+        info = super().get_account_info()
+        info["increased_limits"] = self.increased_limits
+        info["overdraft_available"] = self.overdraft_available
+        info["fixed_commisions"] = self.fixed_commisions
+        return info
+
+    def ___str__(self) -> str:
+        info = super().__str__()
+        info += (f", increased_limits: {self.increased_limits}, overdraft_available: {self.overdraft_available}, "
+                 f"fixed_commisions: {self.fixed_commisions}")
+        return info
+
+
+class InvestmentAccount(BankAccount):
+    def __init__(
+        self,
+        user_data: UserData,
+        protected_balance: float | int,
+        account_currency: AccountCurrency,
+        account_status: AccountStatus = AccountStatus.ACTIVE,
+        account_uuid: str | uuid.UUID | None = None,
+    ) -> None:
+        super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
+
