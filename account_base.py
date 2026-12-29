@@ -1,23 +1,33 @@
 import uuid
 from abc import ABC, abstractmethod
 
+from account_exceptions import (
+    AccountClosedError,
+    AccountFrozenError,
+    InsufficientFundsError,
+    InvalidOperationError,
+)
 from bank_enums import AccountCurrency, AccountStatus
 from data_models import UserData
 
-from account_exceptions import InvalidOperationError, AccountClosedError, AccountFrozenError, InsufficientFundsError
-
 
 class AbstractAccount(ABC):
-    def __init__(self,
-                 user_data: UserData,
-                 protected_balance: float | int,
-                 account_status: AccountStatus = AccountStatus.ACTIVE,
-                 account_uuid: str | uuid.UUID | None = None) -> None:
+    def __init__(
+        self,
+        user_data: UserData,
+        protected_balance: float | int,
+        account_status: AccountStatus = AccountStatus.ACTIVE,
+        account_uuid: str | uuid.UUID | None = None,
+    ) -> None:
         if not isinstance(protected_balance, (int, float)) or protected_balance < 0:
-            raise InvalidOperationError("Initial balance cannot be negative and should be a number")
+            raise InvalidOperationError(
+                "Initial balance cannot be negative and should be a number"
+            )
 
         if not isinstance(account_status, AccountStatus):
-            raise InvalidOperationError("Initial account status must be ACTIVE, FROZEN, or CLOSED")
+            raise InvalidOperationError(
+                "Initial account status must be ACTIVE, FROZEN, or CLOSED"
+            )
 
         if account_uuid is not None and not isinstance(account_uuid, (str, uuid.UUID)):
             raise InvalidOperationError("Account uuid must be of UUID or str type")
@@ -51,25 +61,38 @@ class AbstractAccount(ABC):
 
 
 class BankAccount(AbstractAccount):
-    def __init__(self,
-                 user_data: UserData,
-                 protected_balance: float | int,
-                 account_currency: AccountCurrency,
-                 account_status: AccountStatus = AccountStatus.ACTIVE,
-                 account_uuid: str | uuid.UUID | None = None) -> None:
+    def __init__(
+        self,
+        user_data: UserData,
+        protected_balance: float | int,
+        account_currency: AccountCurrency,
+        account_status: AccountStatus = AccountStatus.ACTIVE,
+        account_uuid: str | uuid.UUID | None = None,
+    ) -> None:
         super().__init__(user_data, protected_balance, account_status, account_uuid)
 
         if not isinstance(account_currency, AccountCurrency):
-            raise InvalidOperationError("Account currency must be one of USD, EUR, RUB, KZT, CNY")
+            raise InvalidOperationError(
+                "Account currency must be one of USD, EUR, RUB, KZT, CNY"
+            )
 
         self.account_currency = account_currency
 
-    def _validate_account_status(self) -> None:
-        """Validate the current status of the account"""
+    @property
+    def short_uuid(self) -> str:
+        """Return the last four characters of the account UUID."""
+        return self.uuid.hex[-4:]
+
+    def _validate_account_status(self, operation: str) -> None:
+        """Check whether the account status allows the operation."""
         if self.account_status == AccountStatus.FROZEN:
-            raise AccountFrozenError("Account is frozen")
+            raise AccountFrozenError(
+                f"{operation.capitalize()} not allowed. Account is frozen"
+            )
         elif self.account_status == AccountStatus.CLOSED:
-            raise AccountClosedError("Account is closed")
+            raise AccountClosedError(
+                f"{operation.capitalize()} not allowed. Account is closed"
+            )
 
     @staticmethod
     def _validate_amount(amount: int | float, operation: str) -> None:
@@ -79,13 +102,13 @@ class BankAccount(AbstractAccount):
             raise InvalidOperationError(f"Cannot {operation} negative or zero amount")
 
     def deposit(self, amount: float | int) -> None:
-        self._validate_account_status()
+        self._validate_account_status(operation="deposit")
         self._validate_amount(amount, operation="deposit")
 
         self._protected_balance += amount
 
     def withdraw(self, amount: float | int) -> None:
-        self._validate_account_status()
+        self._validate_account_status(operation="withdraw")
         self._validate_amount(amount, operation="withdraw")
 
         if amount > self._protected_balance:
@@ -97,9 +120,11 @@ class BankAccount(AbstractAccount):
         return self._protected_balance, self.account_currency
 
     def __str__(self) -> str:
-        return (f"Account id: *{str(self.uuid)[-4:]}, "
-                f"User data: {self.user_data.name} {self.user_data.surname}, "
-                f"Currency: {self.account_currency.value}, "
-                f"Status: {self.account_status.value}, "
-                f"Protected Balance: {self._protected_balance}, "
-                f"Account type: {self.__class__.__name__}")
+        return (
+            f"Account id: *{self.short_uuid}, "
+            f"User data: {self.user_data.name} {self.user_data.surname}, "
+            f"Currency: {self.account_currency.value}, "
+            f"Status: {self.account_status.value}, "
+            f"Protected Balance: {self._protected_balance}, "
+            f"Account type: {self.__class__.__name__}"
+        )
