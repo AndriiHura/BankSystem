@@ -1,5 +1,7 @@
 import uuid
 from abc import ABC, abstractmethod
+from locale import currency
+from typing import Any
 
 from account_exceptions import (
     AccountClosedError,
@@ -56,7 +58,7 @@ class AbstractAccount(ABC):
         pass
 
     @abstractmethod
-    def get_account_info(self) -> tuple[float, AccountCurrency]:
+    def get_account_info(self) -> dict[str, Any]:
         pass
 
 
@@ -116,8 +118,8 @@ class BankAccount(AbstractAccount):
 
         self._protected_balance -= amount
 
-    def get_account_info(self) -> tuple[float, AccountCurrency]:
-        return self._protected_balance, self.account_currency
+    def get_account_info(self) -> dict[str, Any]:
+        return {"account_type": self.__class__.__name__, "currency": self.account_currency.value, "status": self.account_status.value}
 
     def __str__(self) -> str:
         return (
