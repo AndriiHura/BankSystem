@@ -13,3 +13,9 @@ class AccountCurrency(enum.Enum):
     RUB = "RUB"
     KZT = "KZT"
     CNY = "CNY"
+
+
+class InvestmentType(enum.Enum):
+    STOCK = "STOCK"
+    BOND = "BOND"
+    ETF = "ETF"
