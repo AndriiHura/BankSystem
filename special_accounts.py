@@ -52,7 +52,7 @@ class SavingsAccount(BankAccount):
         info["monthly_interest"] = self.monthly_interest
         return info
 
-    def ___str__(self) -> str:
+    def __str__(self) -> str:
         info = super().__str__()
         info += f", min_balance: {self.min_balance}, monthly_interest: {self.monthly_interest}"
         return info
@@ -85,7 +85,7 @@ class PremiumAccount(BankAccount):
         info["fixed_commisions"] = self.fixed_commisions
         return info
 
-    def ___str__(self) -> str:
+    def __str__(self) -> str:
         info = super().__str__()
         info += (f", increased_limits: {self.increased_limits}, overdraft_available: {self.overdraft_available}, "
                  f"fixed_commisions: {self.fixed_commisions}")
@@ -98,8 +98,12 @@ class InvestmentAccount(BankAccount):
         user_data: UserData,
         protected_balance: float | int,
         account_currency: AccountCurrency,
+        portfolio: dict[InvestmentType, float | int],
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
     ) -> None:
         super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
+        if not isinstance(portfolio, dict):
+            pass
+
 
