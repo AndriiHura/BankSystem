@@ -15,7 +15,7 @@ def demo_active_account():
             phone_number="+1 555 555 555",
         ),
         protected_balance=0,
-        account_currency=AccountCurrency.EUR,
+        currency=AccountCurrency.EUR,
         account_status=AccountStatus.ACTIVE,
     )
 
@@ -52,7 +52,7 @@ def demo_frozen_account():
             phone_number="+5 555 555",
         ),
         protected_balance=0,
-        account_currency=AccountCurrency.EUR,
+        currency=AccountCurrency.EUR,
         account_status=AccountStatus.FROZEN,
     )
     print("Initial account:", account)
