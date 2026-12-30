@@ -81,6 +81,8 @@ class AbstractAccount(ABC):
 
 
 class BankAccount(AbstractAccount):
+    _used_account_numbers: set[str] = set()
+
     def __init__(
         self,
         user_data: UserData,
@@ -88,6 +90,7 @@ class BankAccount(AbstractAccount):
         currency: AccountCurrency,
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
+        account_number: str | None = None,
     ) -> None:
         super().__init__(user_data, protected_balance, account_status, account_uuid)
 
@@ -97,6 +100,31 @@ class BankAccount(AbstractAccount):
             )
 
         self.currency = currency
+        self._account_number = self._assign_account_number(account_number)
+
+    @staticmethod
+    def _assign_account_number(account_number: str | None) -> str:
+        if account_number is None:
+            account_number = f"{uuid.uuid4().int % 10**12:012d}"
+            while account_number in BankAccount._used_account_numbers:
+                account_number = f"{uuid.uuid4().int % 10**12:012d}"
+        elif (
+            not isinstance(account_number, str)
+            or len(account_number) != 12
+            or any(char not in "0123456789" for char in account_number)
+        ):
+            raise InvalidOperationError(
+                "Account number must contain 12 digits"
+            )
+        elif account_number in BankAccount._used_account_numbers:
+            raise InvalidOperationError("Account number is already in use")
+
+        BankAccount._used_account_numbers.add(account_number)
+        return account_number
+
+    @property
+    def account_number(self) -> str:
+        return self._account_number
 
     @property
     def short_uuid(self) -> str:
@@ -147,7 +175,7 @@ class BankAccount(AbstractAccount):
 
     def __str__(self) -> str:
         return (
-            f"Account id: *{self.short_uuid}, "
+            f"Account number: *{self.account_number[-4:]}, "
             f"User data: {self.user_data.name} {self.user_data.surname}, "
             f"Currency: {self.currency.value}, "
             f"Status: {self.account_status.value}, "
