@@ -104,6 +104,9 @@ class InvestmentAccount(BankAccount):
         super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
         self.portfolio: dict[InvestmentType, float] = {}
 
+    def withdraw(self, amount: float | int) -> None:
+        super().withdraw(amount)
+
     def invest(self, asset_type: InvestmentType, amount: float | int) -> None:
         self._validate_account_status(operation="invest")
         if not isinstance(asset_type, InvestmentType):
@@ -129,5 +132,17 @@ class InvestmentAccount(BankAccount):
             rate = self._to_finite_float(growth_rates[asset_type])
             growth = self._to_finite_float(growth + amount * rate)
         return growth
+
+    def get_account_info(self) -> dict[str, Any]:
+        info = super().get_account_info()
+        info["portfolio"] = self.portfolio.copy()
+        return info
+
+    def __str__(self) -> str:
+        portfolio = ", ".join(
+            f"{asset_type.value}: {amount}"
+            for asset_type, amount in self.portfolio.items()
+        )
+        return f"{super().__str__()}, portfolio: {{{portfolio}}}"
 
 
