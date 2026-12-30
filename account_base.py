@@ -1,3 +1,4 @@
+import math
 import uuid
 from abc import ABC, abstractmethod
 
@@ -12,6 +13,18 @@ from data_models import UserData
 
 
 class AbstractAccount(ABC):
+    @staticmethod
+    def _to_finite_float(value: int | float) -> float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise InvalidOperationError("Amount must be a finite number")
+        try:
+            number = float(value)
+        except OverflowError as error:
+            raise InvalidOperationError("Amount must be a finite number") from error
+        if not math.isfinite(number):
+            raise InvalidOperationError("Amount must be a finite number")
+        return number
+
     def __init__(
         self,
         user_data: UserData,
@@ -19,7 +32,8 @@ class AbstractAccount(ABC):
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
     ) -> None:
-        if not isinstance(protected_balance, (int, float)) or protected_balance < 0:
+        initial_balance = self._to_finite_float(protected_balance)
+        if initial_balance < 0:
             raise InvalidOperationError(
                 "Initial balance cannot be negative and should be a number"
             )
@@ -36,7 +50,7 @@ class AbstractAccount(ABC):
             raise InvalidOperationError("User data must be of UserData type")
 
         self.user_data = user_data
-        self._protected_balance = float(protected_balance)
+        self._protected_balance = initial_balance
 
         if account_uuid is None:
             self.uuid = uuid.uuid4()
@@ -95,21 +109,24 @@ class BankAccount(AbstractAccount):
             )
 
     @staticmethod
-    def _validate_amount(amount: int | float, operation: str) -> None:
-        if not isinstance(amount, (float, int)):
-            raise InvalidOperationError("Amount must be a number(float or int)")
-        if amount <= 0:
+    def _validate_amount(amount: int | float, operation: str) -> float:
+        number = AbstractAccount._to_finite_float(amount)
+        if number <= 0:
             raise InvalidOperationError(f"Cannot {operation} negative or zero amount")
+        return number
 
     def deposit(self, amount: float | int) -> None:
         self._validate_account_status(operation="deposit")
-        self._validate_amount(amount, operation="deposit")
+        amount = self._validate_amount(amount, operation="deposit")
 
-        self._protected_balance += amount
+        new_balance = self._protected_balance + amount
+        if not math.isfinite(new_balance):
+            raise InvalidOperationError("Resulting balance must be finite")
+        self._protected_balance = new_balance
 
     def withdraw(self, amount: float | int) -> None:
         self._validate_account_status(operation="withdraw")
-        self._validate_amount(amount, operation="withdraw")
+        amount = self._validate_amount(amount, operation="withdraw")
 
         if amount > self._protected_balance:
             raise InsufficientFundsError("Cannot withdraw more than a current balance")
