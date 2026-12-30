@@ -85,18 +85,18 @@ class BankAccount(AbstractAccount):
         self,
         user_data: UserData,
         protected_balance: float | int,
-        account_currency: AccountCurrency,
+        currency: AccountCurrency,
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
     ) -> None:
         super().__init__(user_data, protected_balance, account_status, account_uuid)
 
-        if not isinstance(account_currency, AccountCurrency):
+        if not isinstance(currency, AccountCurrency):
             raise InvalidOperationError(
                 "Account currency must be one of USD, EUR, RUB, KZT, CNY"
             )
 
-        self.account_currency = account_currency
+        self.currency = currency
 
     @property
     def short_uuid(self) -> str:
@@ -143,13 +143,13 @@ class BankAccount(AbstractAccount):
         self._protected_balance -= amount
 
     def get_account_info(self) -> tuple[float, AccountCurrency]:
-        return self._protected_balance, self.account_currency
+        return self._protected_balance, self.currency
 
     def __str__(self) -> str:
         return (
             f"Account id: *{self.short_uuid}, "
             f"User data: {self.user_data.name} {self.user_data.surname}, "
-            f"Currency: {self.account_currency.value}, "
+            f"Currency: {self.currency.value}, "
             f"Status: {self.account_status.value}, "
             f"Protected Balance: {self._protected_balance}, "
             f"Account type: {self.__class__.__name__}"
