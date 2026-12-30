@@ -98,12 +98,24 @@ class InvestmentAccount(BankAccount):
         user_data: UserData,
         protected_balance: float | int,
         account_currency: AccountCurrency,
-        portfolio: dict[InvestmentType, float | int],
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
     ) -> None:
         super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
-        if not isinstance(portfolio, dict):
-            pass
+        self.portfolio: dict[InvestmentType, float] = {}
+
+    def invest(self, asset_type: InvestmentType, amount: float | int) -> None:
+        self._validate_account_status(operation="invest")
+        if not isinstance(asset_type, InvestmentType):
+            raise InvalidOperationError("Invalid investment asset type")
+        amount = self._validate_amount(amount, operation="invest")
+        if amount > self._protected_balance:
+            raise InsufficientFundsError("Cannot invest more than the current balance")
+
+        new_asset_balance = self.portfolio.get(asset_type, 0.0) + amount
+        # Reuse the finite-number validation before changing either balance.
+        new_asset_balance = self._to_finite_float(new_asset_balance)
+        self._protected_balance -= amount
+        self.portfolio[asset_type] = new_asset_balance
 
 
