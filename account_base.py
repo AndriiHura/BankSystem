@@ -38,11 +38,6 @@ class AbstractAccount(ABC):
                 "Initial balance cannot be negative and should be a number"
             )
 
-        if not isinstance(account_status, AccountStatus):
-            raise InvalidOperationError(
-                "Initial account status must be ACTIVE, FROZEN, or CLOSED"
-            )
-
         if account_uuid is not None and not isinstance(account_uuid, (str, uuid.UUID)):
             raise InvalidOperationError("Account uuid must be of UUID or str type")
 
@@ -59,7 +54,18 @@ class AbstractAccount(ABC):
         else:
             self.uuid = uuid.UUID(account_uuid)
 
-        self.account_status = account_status
+        self.change_status(account_status)
+
+    @property
+    def account_status(self) -> AccountStatus:
+        return self._account_status
+
+    def change_status(self, status: AccountStatus) -> None:
+        if not isinstance(status, AccountStatus):
+            raise InvalidOperationError(
+                "Account status must be ACTIVE, FROZEN, or CLOSED"
+            )
+        self._account_status = status
 
     @abstractmethod
     def deposit(self, amount: float | int) -> None:
@@ -99,14 +105,17 @@ class BankAccount(AbstractAccount):
 
     def _validate_account_status(self, operation: str) -> None:
         """Check whether the account status allows the operation."""
-        if self.account_status == AccountStatus.FROZEN:
+        if self.account_status is AccountStatus.ACTIVE:
+            return
+        if self.account_status is AccountStatus.FROZEN:
             raise AccountFrozenError(
                 f"{operation.capitalize()} not allowed. Account is frozen"
             )
-        elif self.account_status == AccountStatus.CLOSED:
+        if self.account_status is AccountStatus.CLOSED:
             raise AccountClosedError(
                 f"{operation.capitalize()} not allowed. Account is closed"
             )
+        raise InvalidOperationError("Operation not allowed: invalid account status")
 
     @staticmethod
     def _validate_amount(amount: int | float, operation: str) -> float:
