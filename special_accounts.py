@@ -1,3 +1,4 @@
+import math
 import uuid
 from typing import Any
 
@@ -9,11 +10,11 @@ from data_models import UserData
 
 class SavingsAccount(BankAccount):
     @staticmethod
-    def _validate_field(amount: int | float, field: str) -> None:
-        if not isinstance(amount, (float, int)):
-            raise InvalidOperationError(f"{field} must be a number(float or int)")
-        if amount <= 0:
+    def _validate_field(amount: int | float, field: str) -> float:
+        number = BankAccount._to_finite_float(amount)
+        if number <= 0:
             raise InvalidOperationError(f"{field} has to be greater than 0")
+        return number
 
     def __init__(
         self,
@@ -26,16 +27,18 @@ class SavingsAccount(BankAccount):
         account_uuid: str | uuid.UUID | None = None,
     ) -> None:
         super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
-        self._validate_field(min_balance, "min_balance")
-        self._validate_field(monthly_interest, "monthly_interest")
-        self.min_balance = min_balance
+        self.min_balance = self._validate_field(min_balance, "min_balance")
+        monthly_interest = self._validate_field(monthly_interest, "monthly_interest")
 
         # Considering we pass monthly interest as 1 to inf %
         self.monthly_interest = monthly_interest / 100
 
     def apply_monthly_interest(self):
         self._validate_account_status(operation="apply_monthly_interest")
-        self._protected_balance += self._protected_balance*self.monthly_interest
+        new_balance = self._protected_balance + self._protected_balance * self.monthly_interest
+        if not math.isfinite(new_balance):
+            raise InvalidOperationError("Resulting balance must be finite")
+        self._protected_balance = new_balance
 
     def withdraw(self, amount: float | int) -> None:
         self._validate_account_status(operation="withdraw")
@@ -74,9 +77,12 @@ class PremiumAccount(BankAccount):
 
     def withdraw(self, amount: float | int) -> None:
         self._validate_account_status(operation="withdraw")
-        self._validate_amount(amount, operation="withdraw")
+        amount = self._validate_amount(amount, operation="withdraw")
 
-        self._protected_balance -= amount
+        new_balance = self._protected_balance - amount
+        if not math.isfinite(new_balance):
+            raise InvalidOperationError("Resulting balance must be finite")
+        self._protected_balance = new_balance
 
     def get_account_info(self) -> dict[str, Any]:
         info = super().get_account_info()
