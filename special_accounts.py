@@ -69,32 +69,45 @@ class PremiumAccount(BankAccount):
         account_currency: AccountCurrency,
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
+        withdrawal_limit: float | int = 100_000,
+        overdraft_limit: float | int = 1_000,
+        fixed_fee: float | int = 10,
     ) -> None:
+        withdrawal_limit = self._validate_amount(withdrawal_limit, operation="set withdrawal limit")
+        overdraft_limit = self._to_finite_float(overdraft_limit)
+        fixed_fee = self._to_finite_float(fixed_fee)
+        if overdraft_limit < 0 or fixed_fee < 0:
+            raise InvalidOperationError("Overdraft limit and fixed fee cannot be negative")
         super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
-        self.increased_limits = True
-        self.overdraft_available = True
-        self.fixed_commisions = True
+        self.withdrawal_limit = withdrawal_limit
+        self.overdraft_limit = overdraft_limit
+        self.fixed_fee = fixed_fee
 
     def withdraw(self, amount: float | int) -> None:
         self._validate_account_status(operation="withdraw")
         amount = self._validate_amount(amount, operation="withdraw")
 
-        new_balance = self._protected_balance - amount
+        if amount > self.withdrawal_limit:
+            raise InvalidOperationError("Withdrawal exceeds the per-operation limit")
+
+        new_balance = self._protected_balance - amount - self.fixed_fee
         if not math.isfinite(new_balance):
             raise InvalidOperationError("Resulting balance must be finite")
+        if new_balance < -self.overdraft_limit:
+            raise InsufficientFundsError("Withdrawal and fee exceed the overdraft limit")
         self._protected_balance = new_balance
 
     def get_account_info(self) -> dict[str, Any]:
         info = super().get_account_info()
-        info["increased_limits"] = self.increased_limits
-        info["overdraft_available"] = self.overdraft_available
-        info["fixed_commisions"] = self.fixed_commisions
+        info["withdrawal_limit"] = self.withdrawal_limit
+        info["overdraft_limit"] = self.overdraft_limit
+        info["fixed_fee"] = self.fixed_fee
         return info
 
     def __str__(self) -> str:
         info = super().__str__()
-        info += (f", increased_limits: {self.increased_limits}, overdraft_available: {self.overdraft_available}, "
-                 f"fixed_commisions: {self.fixed_commisions}")
+        info += (f", withdrawal_limit: {self.withdrawal_limit}, overdraft_limit: {self.overdraft_limit}, "
+                 f"fixed_fee: {self.fixed_fee}")
         return info
 
 
