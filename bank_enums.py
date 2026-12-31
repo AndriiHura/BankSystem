@@ -16,6 +16,6 @@ class AccountCurrency(enum.Enum):
 
 
 class InvestmentType(enum.Enum):
-    STOCK = "STOCK"
-    BOND = "BOND"
-    ETF = "ETF"
+    STOCK = "stocks"
+    BOND = "bonds"
+    ETF = "etf"

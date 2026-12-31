@@ -40,9 +40,9 @@ def demo_investment(user: UserData) -> None:
     first = InvestmentAccount(user_data=user, protected_balance=2000, account_currency=AccountCurrency.USD)
     second = InvestmentAccount(user_data=user, protected_balance=1000, account_currency=AccountCurrency.EUR)
     growth_rates = {
-        InvestmentType.STOCK: 0.10,
-        InvestmentType.BOND: 0.04,
-        InvestmentType.ETF: 0.07,
+        "stocks": 0.10,
+        "bonds": 0.04,
+        "etf": 0.07,
     }
 
     first.invest(InvestmentType.STOCK, 500)

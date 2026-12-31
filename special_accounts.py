@@ -140,15 +140,15 @@ class InvestmentAccount(BankAccount):
         self._protected_balance -= amount
         self.portfolio[asset_type] = new_asset_balance
 
-    def project_yearly_growth(self, growth_rates: dict[InvestmentType, float | int]) -> float:
+    def project_yearly_growth(self, growth_rates: dict[str, float | int]) -> float:
         if not isinstance(growth_rates, dict):
             raise InvalidOperationError("Growth rates must be a dictionary")
 
         growth = 0.0
         for asset_type, amount in self.portfolio.items():
-            if asset_type not in growth_rates:
+            if asset_type.value not in growth_rates:
                 raise InvalidOperationError(f"Missing growth rate for {asset_type.value}")
-            rate = self._to_finite_float(growth_rates[asset_type])
+            rate = self._to_finite_float(growth_rates[asset_type.value])
             growth = self._to_finite_float(growth + amount * rate)
         return growth
 
