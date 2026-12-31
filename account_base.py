@@ -14,6 +14,8 @@ from data_models import UserData
 
 
 class AbstractAccount(ABC):
+    _used_account_uuids: set[uuid.UUID] = set()
+
     @staticmethod
     def _to_finite_float(value: int | float) -> float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -50,10 +52,18 @@ class AbstractAccount(ABC):
 
         if account_uuid is None:
             self.uuid = uuid.uuid4()
+            while self.uuid in AbstractAccount._used_account_uuids:
+                self.uuid = uuid.uuid4()
         elif isinstance(account_uuid, uuid.UUID):
             self.uuid = account_uuid
         else:
-            self.uuid = uuid.UUID(account_uuid)
+            try:
+                self.uuid = uuid.UUID(account_uuid)
+            except ValueError as error:
+                raise InvalidOperationError("Account uuid must be a valid UUID") from error
+
+        if self.uuid in AbstractAccount._used_account_uuids:
+            raise InvalidOperationError("Account uuid is already in use")
 
         self.change_status(account_status)
 
@@ -102,6 +112,7 @@ class BankAccount(AbstractAccount):
 
         self.currency = currency
         self._account_number = self._assign_account_number(account_number)
+        AbstractAccount._used_account_uuids.add(self.uuid)
 
     @staticmethod
     def _assign_account_number(account_number: str | None) -> str:
