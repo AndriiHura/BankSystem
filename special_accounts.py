@@ -26,9 +26,13 @@ class SavingsAccount(BankAccount):
         account_status: AccountStatus = AccountStatus.ACTIVE,
         account_uuid: str | uuid.UUID | None = None,
     ) -> None:
-        super().__init__(user_data, protected_balance, account_currency, account_status, account_uuid)
-        self.min_balance = self._validate_field(min_balance, "min_balance")
+        min_balance = self._validate_field(min_balance, "min_balance")
         monthly_interest = self._validate_field(monthly_interest, "monthly_interest")
+        initial_balance = self._to_finite_float(protected_balance)
+        if initial_balance < min_balance:
+            raise InvalidOperationError("Initial balance cannot be below the minimum balance")
+        super().__init__(user_data, initial_balance, account_currency, account_status, account_uuid)
+        self.min_balance = min_balance
 
         # Considering we pass monthly interest as 1 to inf %
         self.monthly_interest = monthly_interest / 100
